@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<!--
+  Die besondere Basis - interaktive Entdeckung der eulerschen Zahl e
+  Copyright (C) 2026 SchmechelJ  (https://github.com/SchmechelJ/Basis-e)
+
+  This program is free software: you can redistribute it and/or modify it under the terms of the
+  GNU General Public License as published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version. This program is distributed in the hope that it
+  will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+  FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details:
+  https://www.gnu.org/licenses/gpl-3.0.html
+-->
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die besondere Basis</title>
+<!-- Design: Struktur/Bedienelemente in Anthrazit, Farbe nur in Graphen und Rückmeldungen (alte Fassung: alt/Die_besondere_Basis.html) -->
+<style>
+  :root{
+    --ink:#22252b; --ink2:#5b616b; --line:#d9dce1; --bg:#ffffff; --panel:#f6f7f9; --card:#ffffff;
+    --f:#2456D6; --fd:#C47A00; --tan:#A23FBB; --ikb:#2E3236; --head:#2E3236; --onacc:#ffffff;
+    --ok:#1f7a3d; --okbg:#e7f4ec; --okline:#b9dfc6; --bad:#b3261e; --badbg:#fbeaea; --max:#fde3e1;
+    --qbg:#f3f4f6; --qhead:#e6e8eb; --qline:#d0d3d8; --meter:#e7e9ed; --revbg:#f6f7f9;
+    --inbg:#ffffff; --inline:#b9bec7; --axis:#9aa0a8; --grid:#eceef1; --tipline:#c9cdd3; --cross:#666666;
+    color-scheme:light;
+  }
+  :root[data-theme="dark"]{
+    --ink:#e6e8ec; --ink2:#a3a9b3; --line:#2f3540; --bg:#0f1216; --panel:#1b1f27; --card:#161a21;
+    --f:#5A86F0; --fd:#CC8A20; --tan:#B369CB; --ikb:#d6d9de; --head:#1b1f27; --onacc:#0f1216;
+    --ok:#7fd39a; --okbg:#173022; --okline:#2b5a3c; --bad:#ff9a8f; --badbg:#3a1c1a; --max:#4a2220;
+    --qbg:#1d2129; --qhead:#262b34; --qline:#353b46; --meter:#2a303a; --revbg:#1b1f27;
+    --inbg:#0f1216; --inline:#434b57; --axis:#6b7380; --grid:#232831; --tipline:#3a414d; --cross:#a3a9b3;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);font-size:17px;line-height:1.45}
+  header{background:var(--head);color:#fff;padding:18px 28px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+  header h1{margin:0;font-size:26px;letter-spacing:.2px}
+  header p{margin:6px 0 0;opacity:.92}
+  main{max-width:1180px;margin:0 auto;padding:18px 20px 40px}
+  .themebtn{flex:none;font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;white-space:nowrap}
+  .themebtn:hover{background:rgba(255,255,255,.22)}
+  .math{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-style:italic;white-space:nowrap}
+  .math .up{font-style:normal}
+  .hint{color:var(--ink2);font-size:15px;margin:0 0 14px}
+  /* Schrittanzeige */
+  .steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:0;list-style:none}
+  .steps li{font-size:14px;padding:5px 11px;border-radius:999px;background:var(--panel);color:var(--ink2);border:1px solid var(--line)}
+  .steps li.done{background:var(--okbg);color:var(--ok);border-color:var(--okline)}
+  .steps li.now{background:var(--ikb);color:var(--onacc);border-color:var(--ikb);font-weight:600}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .card h2{font-size:17px;margin:0 0 10px;color:var(--ikb)}
+  /* Basis-Wahl */
+  .abox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+  .abig{font-size:30px;font-weight:700}
+  .abig .math{font-size:32px}
+  .lock{font-size:14px;color:var(--ink2);background:var(--panel);padding:4px 10px;border-radius:6px}
+  .controls{display:none;align-items:center;gap:12px;flex-wrap:wrap;width:100%}
+  .controls.on{display:flex}
+  input[type=range]{flex:1;min-width:200px;accent-color:var(--ikb)}
+  input[type=text],input[type=number],select{font:inherit;padding:6px 8px;border:1px solid var(--inline);border-radius:6px;background:var(--inbg);color:var(--ink)}
+  input.anum{width:110px}
+  .stepbtns button{padding:4px 9px;font-size:14px}
+  /* Tabelle */
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}
+  th{font-weight:600;background:var(--panel);font-size:15px}
+  th:first-child,td:first-child{text-align:center}
+  td.max{background:var(--max);font-weight:700;color:var(--bad)}
+  .sw{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+  .qcol{display:none}
+  .showq .qcol{display:table-cell}
+  .qcol{background:var(--qbg)}
+  th.qcol{background:var(--qhead)}
+  .legendnote{font-size:14px;color:var(--ink2);margin-top:8px}
+  /* Faktor-Anzeige */
+  .kbox{display:none;margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--qbg);border:1px solid var(--qline)}
+  .kbox.on{display:block}
+  .kval{font-size:24px;font-weight:700}
+  .meter{position:relative;height:10px;background:var(--meter);border-radius:5px;margin:8px 0 4px}
+  .meter .mark1{position:absolute;left:50%;top:-4px;width:2px;height:18px;background:var(--ink)}
+  .meter .dot{position:absolute;top:-3px;width:16px;height:16px;border-radius:50%;background:var(--tan);border:2px solid var(--card);transform:translateX(-50%);transition:left .15s}
+  .meterlbl{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2)}
+  .best{font-size:14px;color:var(--ink2);margin-top:6px}
+  /* Graph */
+  svg{width:100%;height:auto;display:block;touch-action:none}
+  .axis{stroke:var(--axis);stroke-width:1}
+  .gridl{stroke:var(--grid);stroke-width:1}
+  .tick{fill:var(--ink2);font-size:12px}
+  .tip{pointer-events:none}
+  /* Aufgaben */
+  .task{margin-top:18px;border-left:5px solid var(--ikb)}
+  .task h2{display:flex;justify-content:space-between;gap:10px}
+  .task .q{margin:10px 0}
+  .task label{display:block;margin:6px 0;cursor:pointer}
+  button{font:inherit;padding:7px 16px;border-radius:7px;border:1px solid var(--ikb);background:var(--ikb);color:var(--onacc);cursor:pointer}
+  button.sec{background:transparent;color:var(--ikb)}
+  button:disabled{opacity:.45;cursor:default}
+  .fb{margin-top:10px;padding:9px 12px;border-radius:7px;display:none}
+  .fb.ok{display:block;background:var(--okbg);color:var(--ok)}
+  .fb.bad{display:block;background:var(--badbg);color:var(--bad)}
+  .reveal{display:none;margin-top:14px;padding:16px;border-radius:10px;background:var(--revbg);border:2px solid var(--ikb)}
+  .reveal.on{display:block}
+  .reveal .e{font-size:34px;font-weight:700;color:var(--ikb)}
+  .tblwrap{overflow-x:auto}
+  @media (max-width:600px){body{font-size:15px} th,td{padding:5px 4px;font-size:14px} input[type=range]{min-width:120px} main{padding:12px 10px 30px} header{padding:14px 14px}}
+  footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:var(--ink2);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  footer button{font-size:13px;padding:4px 10px}
+  footer a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+  <div>
+  <h1>Die besondere Basis</h1>
+  <p>Leitfrage: Gibt es eine Basis <span class="math">a</span>, für die die Ableitung von <span class="math">f(x) = a<sup>x</sup></span> wieder genau <span class="math">f</span> ist?</p>
+  </div>
+  <button class="themebtn" id="btnTheme" type="button" aria-label="Farbschema wechseln">☀ Helle Ansicht</button>
+</header>
+
+<main>
+  <p class="hint">Die Ableitung wird näherungsweise mit dem Differenzenquotienten berechnet:
+    <span class="math">f′(x) ≈ <span class="up">(</span>f(x + h) − f(x)<span class="up">)</span> : h</span> mit <span class="math">h</span> = 0,00001.</p>
+
+  <ol class="steps" id="steps"></ol>
+
+  <div class="grid">
+    <section class="card" id="tableCard">
+      <div class="abox">
+        <div class="abig"><span class="math">a</span> = <span id="aShow">2</span></div>
+        <span class="lock" id="lockNote">In diesem Schritt fest vorgegeben</span>
+        <div class="controls" id="controls">
+          <input type="range" id="aRange" min="1.5" max="4" step="0.001" value="2.5" aria-label="Basis a">
+          <input type="text" class="anum" id="aNum" inputmode="decimal" aria-label="Basis a als Zahl">
+          <span class="stepbtns">
+            <button class="sec" data-d="-0.01">−0,01</button>
+            <button class="sec" data-d="-0.001">−0,001</button>
+            <button class="sec" data-d="0.001">+0,001</button>
+            <button class="sec" data-d="0.01">+0,01</button>
+          </span>
+        </div>
+      </div>
+      <div class="tblwrap"><table id="tbl">
+        <thead><tr>
+          <th><span class="math">x</span></th>
+          <th><span class="sw" style="background:var(--f)"></span><span class="math">f(x)</span></th>
+          <th><span class="sw" style="background:repeating-linear-gradient(90deg,var(--fd) 0 4px,transparent 4px 6px)"></span><span class="math">f′(x)</span></th>
+          <th>Abstand<br><span class="math">|f′(x) − f(x)|</span></th>
+          <th class="qcol"><span class="math">f′(x) : f(x)</span></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table></div>
+      <div class="legendnote">Rot markiert: der größte Abstand zwischen <span class="math">f′(x)</span> und <span class="math">f(x)</span> für diese Basis.</div>
+      <div class="kbox" id="kbox">
+        <div>Für alle <span class="math">x</span> gilt: <span class="math">f′(x) =</span> <span class="kval" id="kval">0,0000</span> <span class="math">· f(x)</span></div>
+        <div class="meter"><div class="mark1"></div><div class="dot" id="kdot"></div></div>
+        <div class="meterlbl"><span>Faktor zu klein</span><span>Ziel: 1</span><span>Faktor zu groß</span></div>
+        <div class="best" id="best"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Graphen von <span class="math" style="color:var(--f)">f</span> und <span class="math" style="color:var(--fd)">f′</span></h2>
+      <svg id="plot" viewBox="0 0 560 440" role="img" aria-label="Graphen von f und f′ mit Tangente im Punkt (0|1)"></svg>
+      <div class="legendnote" id="slopeNote"></div>
+    </section>
+  </div>
+
+  <section class="card task" id="task"></section>
+</main>
+
+<footer>
+  <span>Mathematik Oberstufe · Exponentialfunktionen · Freie Software unter der <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3.0</a> · Quelltext: <a href="https://github.com/SchmechelJ/Basis-e">github.com/SchmechelJ/Basis-e</a></span>
+  <span><button class="sec" id="btnReset">Neu starten</button> <button class="sec" id="btnSkip" title="Für die Lehrkraft: direkt zum freien Teil">Lehrkraft: Pflichtteil überspringen</button><span id="skipBox" hidden> <input type="password" id="skipPw" placeholder="Passwort" aria-label="Passwort der Lehrkraft" autocomplete="off" style="width:130px;font-size:13px;padding:4px 8px"> <button class="sec" id="skipOk">OK</button> <span id="skipMsg" style="color:var(--bad)"></span></span></span>
+</footer>
+
+<script>
+(function(){
+  const H = 1e-5;
+  const XS = [-2,-1,0,1,2,3];
+  const fmt = (v,d=4)=> v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const fmtA = v => v.toLocaleString('de-DE',{maximumFractionDigits:4});
+  const parse = s => { if(s==null) return NaN; s=String(s).trim().replace(/\s/g,'').replace(',', '.'); return s===''?NaN:Number(s); };
+  const f  = (a,x)=> Math.pow(a,x);
+  const fd = (a,x)=> (Math.pow(a,x+H)-Math.pow(a,x))/H;
+  const kOf = a => (Math.pow(a,H)-1)/H;
+
+  const STEP_NAMES = ['a = 2','a = 3','Eingrenzen','a = 2,5','Genauer eingrenzen','Neue Spalte','Selbst forschen','Auflösung'];
+  let step = 0, a = 2, best = null, solved = false;
+
+  /* ---------- Tabelle ---------- */
+  function renderTable(){
+    const rows = XS.map(x=>{ const y=f(a,x), d=fd(a,x); return {x,y,d,diff:Math.abs(d-y),q:d/y}; });
+    const mx = Math.max(...rows.map(r=>r.diff));
+    document.getElementById('tbody').innerHTML = rows.map(r=>`
+      <tr><td>${r.x.toLocaleString('de-DE')}</td><td>${fmt(r.y)}</td><td>${fmt(r.d)}</td>
+      <td class="${(r.diff===mx && mx>5e-5)?'max':''}">${fmt(r.diff)}</td>
+      <td class="qcol">${fmt(r.q)}</td></tr>`).join('');
+    document.getElementById('aShow').textContent = fmtA(a);
+    const k = kOf(a);
+    document.getElementById('kval').textContent = fmt(k);
+    const pos = Math.max(0,Math.min(100, 50 + (k-1)*100));
+    document.getElementById('kdot').style.left = pos+'%';
+    if(step>=6){
+      if(best===null || Math.abs(k-1) < Math.abs(best.k-1)) best = {a,k};
+      document.getElementById('best').textContent = `Bester Versuch bisher: a = ${fmtA(best.a)} (Faktor ${fmt(best.k)})`;
+    }
+  }
+
+  /* ---------- Graph ---------- */
+  const svg = document.getElementById('plot');
+  const W=560, Hh=440, L=44, R=16, T=14, B=34;
+  const X0=-2, X1=3, Y0=0, Y1=10;
+  const sx = x => L + (x-X0)/(X1-X0)*(W-L-R);
+  const sy = y => T + (Y1-y)/(Y1-Y0)*(Hh-T-B);
+  const ns = 'http://www.w3.org/2000/svg';
+  function el(name, attrs, parent){ const e=document.createElementNS(ns,name); for(const k in attrs) e.setAttribute(k,attrs[k]); (parent||svg).appendChild(e); return e; }
+
+  function pathFor(fn){
+    let d='', n=220;
+    for(let i=0;i<=n;i++){ const x=X0+(X1-X0)*i/n; let y=fn(x); y=Math.min(y, Y1+2); d += (i?'L':'M')+sx(x).toFixed(1)+' '+sy(y).toFixed(1); }
+    return d;
+  }
+  function labelPos(fn, side){
+    // Stelle, an der der Graph oben aus dem Bild läuft (oder rechter Rand)
+    let x=X1-0.05; for(let t=X0;t<=X1;t+=0.01){ if(fn(t)>=Y1*0.88){ x=t; break; } }
+    return {x:sx(x), y:sy(Math.min(fn(x),Y1*0.88))};
+  }
+
+  function renderPlot(){
+    svg.innerHTML='';
+    el('defs',{}).innerHTML = `<clipPath id="clip"><rect x="${L}" y="${T}" width="${W-L-R}" height="${Hh-T-B}"/></clipPath>`;
+    for(let x=X0;x<=X1;x++){ el('line',{x1:sx(x),x2:sx(x),y1:T,y2:Hh-B,class:'gridl'}); }
+    for(let y=Y0;y<=Y1;y+=2){ el('line',{x1:L,x2:W-R,y1:sy(y),y2:sy(y),class:'gridl'}); }
+    el('line',{x1:L,x2:W-R,y1:sy(0),y2:sy(0),class:'axis'});
+    el('line',{x1:sx(0),x2:sx(0),y1:T,y2:Hh-B,class:'axis'});
+    for(let x=X0;x<=X1;x++){ const t=el('text',{x:sx(x),y:Hh-B+18,'text-anchor':'middle',class:'tick'}); t.textContent=x; }
+    for(let y=2;y<=Y1;y+=2){ const t=el('text',{x:L-8,y:sy(y)+4,'text-anchor':'end',class:'tick'}); t.textContent=y; }
+    const g = el('g',{'clip-path':'url(#clip)'});
+    const k = kOf(a);
+    if(step>=6){ // Referenzgerade mit Steigung 1
+      el('line',{x1:sx(X0),y1:sy(1+X0),x2:sx(X1),y2:sy(1+X1),stroke:'var(--axis)','stroke-width':1.5,'stroke-dasharray':'2 5'},g);
+    }
+    el('line',{x1:sx(X0),y1:sy(1+k*X0),x2:sx(X1),y2:sy(1+k*X1),stroke:'var(--tan)','stroke-width':2,'stroke-dasharray':'7 5'},g);
+    el('path',{d:pathFor(x=>f(a,x)),fill:'none',stroke:'var(--f)','stroke-width':2.5},g);
+    el('path',{d:pathFor(x=>fd(a,x)),fill:'none',stroke:'var(--fd)','stroke-width':2.5,'stroke-dasharray':'9 6'},g);
+    // Marker an den Tabellenstellen
+    XS.forEach(x=>{
+      [[f(a,x),'var(--f)'],[fd(a,x),'var(--fd)']].forEach(([y,c])=>{ if(y<=Y1) el('circle',{cx:sx(x),cy:sy(y),r:4.5,fill:c,stroke:'var(--card)','stroke-width':2},g); });
+    });
+    el('circle',{cx:sx(0),cy:sy(1),r:5.5,fill:'var(--card)',stroke:'var(--tan)','stroke-width':2.5});
+    // Direkte Beschriftung: obere Kurve oberhalb, untere Kurve unterhalb
+    const up = x=>Math.max(f(a,x),fd(a,x));
+    let xl = 2.5; for(let t=0;t<=2.5;t+=0.01){ if(up(t)>=7.5){ xl=t; break; } }
+    const yf=f(a,xl), yd=fd(a,xl), fTop = yf>=yd;
+    const mk=(txt,yv,top)=>{ const t=el('text',{x:sx(xl)+(top?-8:8),y:sy(yv)+(top?-8:20),'text-anchor':top?'end':'start','font-size':18,'font-style':'italic','font-family':'Cambria Math,Times New Roman,serif','font-weight':600,fill:'var(--ink)'}); t.textContent=txt; };
+    mk('f',yf,fTop); mk('f′',yd,!fTop);
+    document.getElementById('slopeNote').innerHTML = `<span class="sw" style="background:var(--tan)"></span>Steigung der Tangente im Punkt (0|1): <b>m = ${fmt(k)}</b>` + (step>=6?` &nbsp;·&nbsp; grau gepunktet: Gerade mit Steigung 1`:'');
+    // Hover-Ebene
+    const cross = el('line',{y1:T,y2:Hh-B,stroke:'var(--cross)','stroke-width':1,visibility:'hidden',class:'tip'});
+    const tipG = el('g',{visibility:'hidden',class:'tip'});
+    const tipR = el('rect',{rx:6,fill:'var(--card)',stroke:'var(--tipline)'},tipG);
+    const tipT = el('text',{'font-size':13,fill:'var(--ink)'},tipG);
+    const hit = el('rect',{x:L,y:T,width:W-L-R,height:Hh-T-B,fill:'transparent'});
+    function move(ev){
+      const pt = svg.createSVGPoint(); const src = ev.touches?ev.touches[0]:ev; pt.x=src.clientX; pt.y=src.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      let x = X0 + (p.x-L)/(W-L-R)*(X1-X0); x = Math.round(x*10)/10; x=Math.max(X0,Math.min(X1,x));
+      cross.setAttribute('x1',sx(x)); cross.setAttribute('x2',sx(x)); cross.setAttribute('visibility','visible');
+      tipT.innerHTML = `<tspan x="10" dy="17">x = ${x.toLocaleString('de-DE')}</tspan><tspan x="10" dy="17" fill="var(--f)">●</tspan><tspan> f(x) = ${fmt(f(a,x),3)}</tspan><tspan x="10" dy="17" fill="var(--fd)">●</tspan><tspan> f′(x) = ${fmt(fd(a,x),3)}</tspan>`;
+      const bw=150, bh=62; let tx = sx(x)+12; if(tx+bw>W-R) tx = sx(x)-bw-12;
+      tipR.setAttribute('width',bw); tipR.setAttribute('height',bh);
+      tipG.setAttribute('transform',`translate(${tx},${T+8})`); tipG.setAttribute('visibility','visible');
+    }
+    function leave(){ cross.setAttribute('visibility','hidden'); tipG.setAttribute('visibility','hidden'); }
+    hit.addEventListener('mousemove',move); hit.addEventListener('touchmove',e=>{move(e);e.preventDefault();},{passive:false});
+    hit.addEventListener('mouseleave',leave); hit.addEventListener('touchend',leave);
+  }
+
+  /* ---------- Aufgaben ---------- */
+  const task = document.getElementById('task');
+  function compareTask(aVal, rel, m){
+    return {
+      title:`Schritt ${step+1}: Basis a = ${fmtA(aVal)}`,
+      html:`<div class="q">1. Vergleichen Sie die Spalten <span class="math">f(x)</span> und <span class="math">f′(x)</span>. Was gilt für alle <span class="math">x</span>?<br>
+        <select id="q1"><option value="">bitte wählen …</option><option value="lt">f′(x) ist kleiner als f(x)</option><option value="eq">f′(x) ist gleich f(x)</option><option value="gt">f′(x) ist größer als f(x)</option></select></div>
+        <div class="q">2. Lesen Sie die Steigung der Tangente im Punkt (0|1) ab (4 Nachkommastellen): &nbsp;<span class="math">m</span> ≈ <input type="text" id="q2" class="anum" inputmode="decimal"></div>`,
+      check(){
+        const v1=document.getElementById('q1').value, v2=parse(document.getElementById('q2').value);
+        if(!v1 || isNaN(v2)) return [false,'Bitte beide Felder ausfüllen.'];
+        if(v1!==rel) return [false,'Sehen Sie sich die Spalten f(x) und f′(x) noch einmal Zeile für Zeile an. Liegt der Graph von f′ über oder unter dem von f?'];
+        if(Math.abs(v2-m)>0.006) return [false,'Die Steigung stimmt noch nicht. Sie steht unter dem Graphen.'];
+        return [true, rel==='lt' ? `Richtig: Für a = ${fmtA(aVal)} ist die Ableitung überall kleiner als die Funktion, und die Tangente in (0|1) ist flacher als 1.`
+                                 : `Richtig: Für a = ${fmtA(aVal)} ist die Ableitung überall größer als die Funktion, und die Tangente in (0|1) ist steiler als 1.`];
+      }
+    };
+  }
+  const TASKS = [
+    ()=>compareTask(2,'lt',kOf(2)),
+    ()=>compareTask(3,'gt',kOf(3)),
+    ()=>({ title:'Schritt 3: Eingrenzen',
+      html:`<div class="q">Bei <span class="math">a</span> = 2 ist <span class="math">f′</span> zu klein, bei <span class="math">a</span> = 3 zu groß. Die gesuchte Basis liegt also zwischen
+        <input type="text" id="q1" class="anum" inputmode="decimal"> und <input type="text" id="q2" class="anum" inputmode="decimal">.</div>`,
+      check(){ const p=parse(document.getElementById('q1').value), q=parse(document.getElementById('q2').value);
+        if(isNaN(p)||isNaN(q)) return [false,'Bitte beide Felder ausfüllen.'];
+        const lo=Math.min(p,q), hi=Math.max(p,q);
+        return (lo===2&&hi===3)?[true,'Genau. Jetzt testen wir die Mitte: a = 2,5.']:[false,'Nutzen Sie die beiden Basen, die Sie schon getestet haben.']; } }),
+    ()=>compareTask(2.5,'lt',kOf(2.5)),
+    ()=>({ title:'Schritt 5: Genauer eingrenzen',
+      html:`<div class="q">Wo liegt die gesuchte Basis jetzt?<br>
+        <label><input type="radio" name="r" value="a"> zwischen 2 und 2,5</label>
+        <label><input type="radio" name="r" value="b"> zwischen 2,5 und 3</label></div>`,
+      check(){ const r=document.querySelector('input[name=r]:checked');
+        if(!r) return [false,'Bitte eine Antwort wählen.'];
+        return r.value==='b'?[true,'Richtig: Bei 2,5 ist f′ noch zu klein, bei 3 schon zu groß.']:[false,'Bei a = 2,5 war f′ noch kleiner als f. Muss a dann größer oder kleiner werden?']; } }),
+    ()=>({ title:'Schritt 6: Eine neue Spalte',
+      html:`<div class="q">In der Tabelle steht jetzt zusätzlich der Quotient <span class="math">f′(x) : f(x)</span>. Probieren Sie mit dem Schieberegler ein paar Werte für <span class="math">a</span> aus. Was fällt Ihnen auf?<br>
+        <label><input type="radio" name="r" value="a"> Der Quotient wird größer, wenn <span class="math">x</span> größer wird.</label>
+        <label><input type="radio" name="r" value="b"> Der Quotient ist in jeder Zeile gleich.</label>
+        <label><input type="radio" name="r" value="c"> Der Quotient ist immer 1.</label></div>`,
+      check(){ const r=document.querySelector('input[name=r]:checked');
+        if(!r) return [false,'Bitte eine Antwort wählen.'];
+        return r.value==='b'?[true,'Genau! Für jede Basis ist f′ ein festes Vielfaches von f: f′(x) = Faktor · f(x). Dieser Faktor ist zugleich die Steigung in (0|1). Gesucht ist also das a, für das der Faktor genau 1 ist.']
+                            :[false,'Vergleichen Sie die Werte in der neuen Spalte untereinander, für mehrere verschiedene a.']; } }),
+    ()=>({ title:'Schritt 7: Selbst forschen',
+      html:`<div class="q">Finden Sie mit dem Schieberegler, dem Eingabefeld oder den Knöpfen eine Basis <span class="math">a</span>, für die der Faktor so nah wie möglich bei 1 liegt. Ziel: Der Faktor soll höchstens 0,0005 von 1 abweichen, also zwischen 0,9995 und 1,0005 liegen.</div>
+        <div class="q">Ihr bester Wert: <span class="math">a</span> ≈ <input type="text" id="q1" class="anum" inputmode="decimal"></div>`,
+      check(){ const v=parse(document.getElementById('q1').value);
+        if(isNaN(v)) return [false,'Bitte Ihren besten Wert eintragen.'];
+        const k=kOf(v);
+        if(Math.abs(k-1)<0.0005) return [true,`Sehr gut: Für a = ${fmtA(v)} ist der Faktor ${fmt(k)}.`];
+        return [false,`Für a = ${fmtA(v)} ist der Faktor ${fmt(k)}. Da geht noch mehr.`]; } }),
+    ()=>({ title:'Schritt 8: Kommt Ihnen diese Zahl bekannt vor?',
+      html:`<div class="q">Vielleicht ist Ihnen diese Zahl schon einmal begegnet, zum Beispiel beim Zinseszins mit immer kürzeren Verzinsungszeiträumen.</div>
+        <button id="btnReveal">Auflösung zeigen</button>
+        <div class="reveal" id="reveal">
+          <div class="e">e = 2,718281828…</div>
+          <p>Die gesuchte Basis ist die <b>eulersche Zahl e</b>. Sie taucht auch an ganz anderer Stelle auf: Für wachsendes <span class="math">n</span> nähert sich
+          <span class="math">(1 + 1/n)<sup>n</sup></span> der Zahl <span class="math">e</span> und <span class="math">(1 − 1/n)<sup>n</sup></span> der Zahl <span class="math">1/e</span>.</p>
+          <p>Für <span class="math">f(x) = e<sup>x</sup></span> gilt: <b><span class="math">f′(x) = e<sup>x</sup></span></b>. Die Funktion ist ihre eigene Ableitung.</p>
+        </div>`,
+      noCheck:true })
+  ];
+
+  function renderSteps(){
+    document.getElementById('steps').innerHTML = STEP_NAMES.map((n,i)=>`<li class="${i<step?'done':(i===step?'now':'')}">${i+1}. ${n}</li>`).join('');
+  }
+  function renderTask(){
+    const t = TASKS[step]();
+    task.innerHTML = `<h2><span>${t.title}</span></h2>${t.html}` + (t.noCheck?'':`<button id="btnCheck">Prüfen</button> <button id="btnNext" class="sec" disabled>Weiter</button><div class="fb" id="fb"></div>`);
+    if(t.noCheck){
+      document.getElementById('btnReveal').onclick=()=>{ document.getElementById('reveal').classList.add('on'); a=Math.E; syncInputs(); renderAll(false); };
+      return;
+    }
+    const fb=document.getElementById('fb'), next=document.getElementById('btnNext');
+    document.getElementById('btnCheck').onclick=()=>{
+      const [ok,msg]=t.check(); fb.className='fb '+(ok?'ok':'bad'); fb.textContent=msg; next.disabled=!ok;
+      if(ok && step===6) solved=true;
+    };
+    next.onclick=()=>goStep(step+1);
+  }
+  const PRESET = {0:2,1:3,2:3,3:2.5,4:2.5};
+  function goStep(s){
+    step=s;
+    if(PRESET[s]!==undefined) a=PRESET[s];
+    if(s===5 && a===2.5) a=2.5;
+    const free = s>=5;
+    document.getElementById('controls').classList.toggle('on',free);
+    document.getElementById('lockNote').style.display = free?'none':'inline';
+    document.getElementById('tbl').classList.toggle('showq', s>=5);
+    document.getElementById('kbox').classList.toggle('on', s>=6);
+    syncInputs(); renderAll(true);
+  }
+  function syncInputs(){ document.getElementById('aRange').value=a; document.getElementById('aNum').value=fmtA(a); }
+  function renderAll(withTask){ renderSteps(); renderTable(); renderPlot(); if(withTask) renderTask(); }
+
+  // Eingaben
+  const rng=document.getElementById('aRange'), num=document.getElementById('aNum');
+  rng.addEventListener('input',()=>{ a=Number(rng.value); num.value=fmtA(a); renderTable(); renderPlot(); });
+  num.addEventListener('change',()=>{ const v=parse(num.value); if(!isNaN(v)&&v>0&&v!==1&&v<=10){ a=v; rng.value=Math.min(4,Math.max(1.5,v)); renderTable(); renderPlot(); } else num.value=fmtA(a); });
+  document.querySelectorAll('.stepbtns button').forEach(b=>b.addEventListener('click',()=>{ a=Math.round((a+Number(b.dataset.d))*1000)/1000; if(a<=1.001) a=1.001; syncInputs(); renderTable(); renderPlot(); }));
+  document.getElementById('btnReset').onclick=()=>{ best=null; solved=false; goStep(0); };
+  // Überspringen nur mit Passwort der Lehrkraft (bewusst einfacher Schutz gegen versehentliches Überspringen)
+  const skipBox=document.getElementById('skipBox'), skipPw=document.getElementById('skipPw'), skipMsg=document.getElementById('skipMsg');
+  const pwHash=t=>{ let h=2166136261; for(const c of t){ h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0; } return h; };
+  document.getElementById('btnSkip').onclick=()=>{ skipBox.hidden=!skipBox.hidden; skipMsg.textContent=''; if(!skipBox.hidden) skipPw.focus(); };
+  const trySkip=()=>{ if(pwHash(skipPw.value)===2124863142){ skipBox.hidden=true; skipPw.value=''; skipMsg.textContent=''; goStep(5); } else { skipMsg.textContent='Falsches Passwort'; skipPw.select(); } };
+  document.getElementById('skipOk').onclick=trySkip;
+  skipPw.addEventListener('keydown',e=>{ if(e.key==='Enter') trySkip(); });
+
+  // Hell/Dunkel-Schalter (Standard: dunkel); Wahl wird im Browser gemerkt, falls möglich
+  const root=document.documentElement, tb=document.getElementById('btnTheme');
+  function setTheme(t){ root.setAttribute('data-theme',t); tb.textContent = t==='dark' ? '☀ Helle Ansicht' : '☾ Dunkle Ansicht'; try{ localStorage.setItem('eBasisTheme',t); }catch(e){} }
+  let saved=null; try{ saved=localStorage.getItem('eBasisTheme'); }catch(e){}
+  setTheme(saved==='light'?'light':'dark');
+  tb.addEventListener('click',()=>setTheme(root.getAttribute('data-theme')==='dark'?'light':'dark'));
+
+  goStep(0);
+})();
+</script>
+</body>
+</html>
